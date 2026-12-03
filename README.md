@@ -1,79 +1,140 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# AR POC (`vrproject`) — Cross-Platform React Native Augmented Reality
 
-# Getting Started
+[![React Native](https://img.shields.io/badge/React%20Native-0.74.1-61DAFB.svg?logo=react)](https://reactnative.dev/)
+[![Expo](https://img.shields.io/badge/Expo-51.0.9-000020.svg?logo=expo)](https://expo.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.3.3-3178C6.svg?logo=typescript)](https://www.typescriptlang.org/)
+[![Android ARCore](https://img.shields.io/badge/Android-ARCore%20%2B%20Sceneform-3DDC84.svg)](https://developers.google.com/ar)
+[![iOS RealityKit](https://img.shields.io/badge/iOS-ARKit%20%2F%20RealityKit-000000.svg)](https://developer.apple.com/augmented-reality/)
 
->**Note**: Make sure you have completed the [React Native - Environment Setup](https://reactnative.dev/docs/environment-setup) instructions till "Creating a new application" step, before proceeding.
+A cross-platform **React Native (`0.74.1`)** Augmented Reality Proof-of-Concept (`vrproject`) bridging native **Android ARCore / Sceneform (`ar_soft_scene_form`)** and **iOS ARKit / RealityKit (`ARModule`, `.rcproject`, `.usdz`)** to render interactive 3D AR experiences from TypeScript.
 
-## Step 1: Start the Metro Server
+---
 
-First, you will need to start **Metro**, the JavaScript _bundler_ that ships _with_ React Native.
+## Table of Contents
 
-To start Metro, run the following command from the _root_ of your React Native project:
+- [Project Context](#project-context)
+- [Core Capabilities](#core-capabilities)
+- [Architecture](#architecture)
+- [Project Structure](#project-structure)
+- [Tech Stack](#tech-stack)
+- [Getting Started](#getting-started)
+  - [Prerequisites](#prerequisites)
+  - [Installation](#installation)
+  - [Running on Android & iOS](#running-on-android--ios)
+- [Engineering Notes](#engineering-notes)
+
+---
+
+## Project Context
+
+**AR POC** evaluates native 3D Augmented Reality rendering inside a React Native TypeScript application across both mobile platforms without relying on third-party cross-platform AR SaaS SDKs. On **Android**, it embeds a custom Kotlin/Java Sceneform & Filament library module (`android/ar_soft_scene_form`) exposed to JS via `ARViewManager`. On **iOS**, it bridges a native Objective-C/Swift `ARModule` launching Reality Composer scenes (`Glasses.rcproject`, `PartyGlasses.rcproject`) and USDZ 3D models (`bench.usdz`, `tgt.usdz`).
+
+---
+
+## Core Capabilities
+
+- **Cross-Platform Native AR Bridge (`App.tsx`)**
+  - **Android (`ARViewManager`)**: Requests runtime `CAMERA` permission via `PermissionsAndroid`, mounts `requireNativeComponent('ARViewManager')`, and dispatches `UIManager.dispatchViewManagerCommand` (`Commands.create`) to initialize the native AR view.
+  - **iOS (`NativeModules.ARModule`)**: Invokes `ARModule.startARSession()` (`ios/ARModule.h`) to launch the native iOS AR experience.
+- **Android Sceneform & Filament Module (`android/ar_soft_scene_form/`)**
+  - Custom Android library module (`com.google.ar.sceneform`, `compileSdk 34`, `minSdk 24`, Java/Kotlin 17) bundling **ARCore (`1.31.0`)**, **Filament (`1.21.1`)**, and uncompressed `filamat`/`ktx` rendering assets.
+- **iOS Reality Composer & USDZ Assets (`ios/`)**
+  - Includes `Glasses.rcproject`, `PartyGlasses.rcproject`, `bench.usdz`, `tgt.usdz`, and Swift bridging header (`vrproject-Bridging-Header.h`).
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TD
+    JS["React Native TypeScript UI\n(App.tsx)"] -->|Platform.OS === 'android'| AndroidBridge["requireNativeComponent('ARViewManager')\n+ UIManager.dispatchViewManagerCommand"]
+    JS -->|Platform.OS === 'ios'| IOSBridge["NativeModules.ARModule\nstartARSession()"]
+    AndroidBridge --> Sceneform["android/ar_soft_scene_form\n(ARCore 1.31 + Filament 1.21)"]
+    IOSBridge --> RealityKit["ios/vrproject + ARModule\n(ARKit / RealityKit + .rcproject / .usdz)"]
+```
+
+---
+
+## Project Structure
+
+```text
+ar-poc/
+├── __tests__/
+│   └── App.test.tsx                # Jest component test
+├── android/
+│   ├── app/                        # Main Android React Native host app
+│   ├── ar_soft_scene_form/         # Custom Sceneform + ARCore + Filament Android library module
+│   ├── build.gradle
+│   └── settings.gradle
+├── ios/
+│   ├── Glasses.rcproject/          # Reality Composer face/glasses AR project
+│   ├── PartyGlasses.rcproject/     # Reality Composer party glasses AR project
+│   ├── Preview Content/            # 3D USDZ assets (bench.usdz, tgt.usdz)
+│   ├── vrproject/                  # iOS app target (AppDelegate, Info.plist, PrivacyInfo.xcprivacy)
+│   ├── ARModule.h                  # Native iOS AR module interface
+│   ├── vrproject-Bridging-Header.h # Swift/Obj-C bridging header
+│   └── Podfile
+├── App.tsx                         # Cross-platform AR permission & native view/module entry
+├── index.js                        # React Native root registry
+├── app.json                        # App manifest (`vrproject`)
+├── package.json                    # Dependencies, scripts & Yarn 3.6.4 config
+└── tsconfig.json
+```
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| --- | --- |
+| **JS / Framework** | `react` (`18.2.0`), `react-native` (`0.74.1`), `expo` (`^51.0.9`), `typescript` (`~5.3.3`) |
+| **Android AR** | Kotlin/Java 17, `com.google.ar.sceneform` (`ar_soft_scene_form`), ARCore `1.31.0`, Filament `1.21.1` (`minSdk 24`, `compileSdk 34`) |
+| **iOS AR** | ARKit / RealityKit, Reality Composer (`.rcproject`), USDZ 3D assets, Objective-C/Swift bridge |
+| **Tooling** | Yarn `3.6.4`, Jest (`^29.6.3`), ESLint, Prettier, Ruby `Gemfile` (CocoaPods) |
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- **Node.js `>=18`** & **Yarn `3.6.4`** (via Corepack or `.yarn/releases/yarn-3.6.4.cjs`)
+- **Android**: Android Studio, JDK 17, Android SDK 34, and a physical **ARCore-supported Android device** (recommended for AR testing)
+- **iOS (macOS only)**: Xcode, Ruby/Bundler (`Gemfile`), CocoaPods, and a physical **ARKit-supported iOS device**
+
+### Installation
 
 ```bash
-# using npm
-npm start
+git clone <repository-url>
+cd ar-poc
+yarn install
+```
 
-# OR using Yarn
+For iOS:
+
+```bash
+cd ios && bundle exec pod install && cd ..
+```
+
+### Running on Android & iOS
+
+```bash
+# Start Metro bundler
 yarn start
-```
 
-## Step 2: Start your Application
-
-Let Metro Bundler run in its _own_ terminal. Open a _new_ terminal from the _root_ of your React Native project. Run the following command to start your _Android_ or _iOS_ app:
-
-### For Android
-
-```bash
-# using npm
-npm run android
-
-# OR using Yarn
+# Build & run on Android
 yarn android
-```
 
-### For iOS
-
-```bash
-# using npm
-npm run ios
-
-# OR using Yarn
+# Build & run on iOS
 yarn ios
+
+# Clean Android Gradle build
+yarn clean
 ```
 
-If everything is set up _correctly_, you should see your new app running in your _Android Emulator_ or _iOS Simulator_ shortly provided you have set up your emulator/simulator correctly.
+---
 
-This is one way to run your app — you can also run it directly from within Android Studio and Xcode respectively.
+## Engineering Notes
 
-## Step 3: Modifying your App
-
-Now that you have successfully run the app, let's modify it.
-
-1. Open `App.tsx` in your text editor of choice and edit some lines.
-2. For **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Developer Menu** (<kbd>Ctrl</kbd> + <kbd>M</kbd> (on Window and Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (on macOS)) to see your changes!
-
-   For **iOS**: Hit <kbd>Cmd ⌘</kbd> + <kbd>R</kbd> in your iOS Simulator to reload the app and see your changes!
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [Introduction to React Native](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you can't get this to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+- **Physical Devices Required**: Camera-based ARCore (`android`) and ARKit/RealityKit (`ios`) features require physical AR-capable hardware rather than standard emulators/simulators.
+- **Conditional Hook Call in `App.tsx`**: `Section` currently places `useEffect` inside `if (Platform.OS === 'ios')`; if refactoring `App.tsx`, hoist platform checks inside `useEffect` to keep React hook call order unconditional across renders.
