@@ -1,5 +1,11 @@
 # AR POC (`vrproject`)
 
+[![React Native](https://img.shields.io/badge/React%20Native-0.74.1-61DAFB.svg?logo=react)](https://reactnative.dev/)
+[![Expo](https://img.shields.io/badge/Expo-51.0.9-000020.svg?logo=expo)](https://expo.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.3.3-3178C6.svg?logo=typescript)](https://www.typescriptlang.org/)
+[![Android ARCore](https://img.shields.io/badge/Android-ARCore%20%2B%20Sceneform-3DDC84.svg)](https://developers.google.com/ar)
+[![iOS RealityKit](https://img.shields.io/badge/iOS-ARKit%20%2F%20RealityKit-000000.svg)](https://developer.apple.com/augmented-reality/)
+
 A cross-platform **Augmented Reality (AR) Proof of Concept** built with **React Native (`0.74.1`)** and **TypeScript**, bridging native AR rendering pipelines on **Android (ARCore + Sceneform / Filament)** and **iOS (ARKit + RealityKit + SwiftUI)**.
 
 ---
